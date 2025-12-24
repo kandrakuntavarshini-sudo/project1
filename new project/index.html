@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tic Tac Toe – Extreme Mode</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: 'Poppins', sans-serif;
+}
+
+body{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background: radial-gradient(circle,#1a2a6c,#b21f1f,#fdbb2d);
+}
+
+.container{
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(20px);
+    padding:30px;
+    border-radius:20px;
+    box-shadow:0 0 50px rgba(0,0,0,0.8);
+    text-align:center;
+    color:white;
+}
+
+h1{
+    margin-bottom:10px;
+    color:#00e5ff;
+    text-shadow:0 0 15px cyan;
+}
+
+.status{
+    margin-bottom:15px;
+    font-size:18px;
+    color:#ffeb3b;
+}
+
+.board{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:12px;
+    margin-bottom:20px;
+}
+
+.cell{
+    width:95px;
+    height:95px;
+    background: rgba(255,255,255,0.15);
+    border-radius:15px;
+    font-size:42px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    transition:0.25s;
+    box-shadow: inset 0 0 12px rgba(255,255,255,0.2);
+}
+
+.cell:hover{
+    transform:scale(1.1) rotate(2deg);
+    box-shadow:0 0 20px #00e5ff;
+}
+
+.cell.X{
+    color:#ff5252;
+    text-shadow:0 0 15px red;
+}
+
+.cell.O{
+    color:#00e5ff;
+    text-shadow:0 0 15px cyan;
+}
+
+.win{
+    background: rgba(0,255,100,0.5) !important;
+    box-shadow:0 0 25px lime;
+}
+
+button{
+    padding:10px 30px;
+    border:none;
+    border-radius:30px;
+    background: linear-gradient(135deg,#ff416c,#ff4b2b);
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.15);
+    box-shadow:0 0 20px red;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>😈 EXTREME MODE 😈</h1>
+    <div class="status">AI Starts… Be Careful!</div>
+
+    <div class="board">
+        <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+        <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+        <div class="cell"></div><div class="cell"></div><div class="cell"></div>
+    </div>
+
+    <button onclick="restartGame()">Restart</button>
+</div>
+
+<script>
+const cells = document.querySelectorAll(".cell");
+const statusText = document.querySelector(".status");
+
+let board = ["","","","","","","","",""];
+let gameActive = true;
+
+const wins = [
+ [0,1,2],[3,4,5],[6,7,8],
+ [0,3,6],[1,4,7],[2,5,8],
+ [0,4,8],[2,4,6]
+];
+
+cells.forEach((cell,i)=>{
+    cell.addEventListener("click",()=>playerMove(cell,i));
+});
+
+// AI starts immediately
+setTimeout(aiMove,500);
+
+function playerMove(cell,i){
+    if(board[i]!=="" || !gameActive) return;
+
+    board[i]="X";
+    cell.textContent="X";
+    cell.classList.add("X");
+
+    if(checkWin("X")){
+        statusText.textContent="😲 You WON? Impossible!";
+        gameActive=false;
+        return;
+    }
+
+    if(board.every(v=>v!=="")){
+        statusText.textContent="😐 Draw. AI Allows Mercy.";
+        gameActive=false;
+        return;
+    }
+
+    statusText.textContent="😈 AI Calculating...";
+    setTimeout(aiMove,500);
+}
+
+function aiMove(){
+    let move = findBestMove();
+    board[move]="O";
+    cells[move].textContent="O";
+    cells[move].classList.add("O");
+
+    if(checkWin("O")){
+        statusText.textContent="💀 AI Destroyed You!";
+        gameActive=false;
+        return;
+    }
+
+    if(board.every(v=>v!=="")){
+        statusText.textContent="😐 Draw. Lucky You.";
+        gameActive=false;
+        return;
+    }
+
+    statusText.textContent="Your Turn… Think Hard!";
+}
+
+function findBestMove(){
+    // Priority: center → corners → minimax
+    if(board[4]==="") return 4;
+    const corners=[0,2,6,8];
+    for(let c of corners){
+        if(board[c]==="") return c;
+    }
+    return minimax(board,"O").index;
+}
+
+function minimax(b,p){
+    let empty = b.map((v,i)=>v===""?i:null).filter(v=>v!==null);
+
+    if(simWin(b,"X")) return {score:-10};
+    if(simWin(b,"O")) return {score:10};
+    if(empty.length===0) return {score:0};
+
+    let moves=[];
+    for(let i of empty){
+        let move={index:i};
+        b[i]=p;
+        let result=minimax(b,p==="O"?"X":"O");
+        move.score=result.score;
+        b[i]="";
+        moves.push(move);
+    }
+
+    let best;
+    if(p==="O"){
+        let max=-999;
+        for(let m of moves){
+            if(m.score>max){max=m.score;best=m;}
+        }
+    }else{
+        let min=999;
+        for(let m of moves){
+            if(m.score<min){min=m.score;best=m;}
+        }
+    }
+    return best;
+}
+
+function checkWin(p){
+    for(let w of wins){
+        if(w.every(i=>board[i]===p)){
+            w.forEach(i=>cells[i].classList.add("win"));
+            return true;
+        }
+    }
+    return false;
+}
+
+function simWin(b,p){
+    return wins.some(w=>w.every(i=>b[i]===p));
+}
+
+function restartGame(){
+    board=["","","","","","","","",""];
+    gameActive=true;
+    statusText.textContent="AI Starts… Be Careful!";
+    cells.forEach(c=>{
+        c.textContent="";
+        c.className="cell";
+    });
+    setTimeout(aiMove,500);
+}
+</script>
+
+</body>
+</html>
